@@ -8,10 +8,13 @@
 // ・一人分の返事は、アラームの中で書かせる（アラーム一回につき15分まで待てる。ページが離れても止められない）
 // ・紙（指示）・会話・名前は、ページが毎回送ってくる。このファイルには書かない（このリポジトリは公開されてる）
 // ・順番の回し方は、ページ（index.html）の start() と同じにしてある。片方を変える時は、もう片方も合わせる
+// ・くろくんのへや（kurokun-heya/）も、くろくん一人の部屋としてこの留守番役を使う（11/8〜）。
+//   11/9から、へやが job.tools（Web検索の道具）を渡してきた時だけ、検索つきで呼んで出典も返す。みんなのへやは渡さない
 
 const STEP_LIMIT_MS = 60 * 60 * 1000;   // 一回の頼みは1時間まで（それを過ぎたら止めて、鍵を消す）
 const KEEP_EVENTS = 400;                // 箱に残すお知らせの数（古いものから消す）
 const P_ANT = { in: 4, cw: 5, cr: 0.2, out: 20 };  // Anthropic の 1M トークンあたりのドル（ページと同じ）
+const SEARCH_USD = 0.01;                           // Web検索 1回あたりのドル（1,000回で $10）
 
 // ===== 入口 =====
 export default {
@@ -167,6 +170,14 @@ export class Room {
       else {
         const m = { who: s.id, text, at: Date.now() };
         if (typeof r.cost === 'number') m.cost = r.cost;
+        // 調べものつきで呼んだ時だけ（くろくんのへや）。出典・検索の回数・入力と出力の数
+        if (r.web !== undefined) {
+          m.web = !!r.web;
+          if (r.src && r.src.length) m.src = r.src;
+          if (r.ns) m.ns = r.ns;
+          if (r.note) m.note = r.note;
+          if (r.u) m.u = r.u;
+        }
         if (S.modCost) m.mod = S.modCost;
         if (job.test) m.test = true;
         job.history.push(m);
@@ -216,19 +227,45 @@ export class Room {
       messages: messages.map((m, i) => ({ role: m.role, content: i === n - 1 ? [{ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }] : m.content })) };
     if (String(system).trim()) body.system = [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }];
     if (job.think) body.thinking = { type: 'adaptive' };
+    // 調べもの（11/9、くろくんのへやの版4から）：ページが道具（job.tools）を渡してきた時だけ使う。
+    // みんなのへやは渡さないので、今までとまったく同じ動き
+    const tools = id !== 'mod' && Array.isArray(job.tools) && job.tools.length ? job.tools : null;
+    if (tools) body.tools = tools;
     const post = async () => {
       const r = await fetch(this.env.ANT_URL || 'https://api.anthropic.com/v1/messages', { method: 'POST', signal,
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify(body) });
       return { r, j: await r.json().catch(() => ({})) };
     };
-    let { r, j } = await post(), nothink = false;
+    let { r, j } = await post(), nothink = false, noweb = false;
+    // 検索の道具が使えないと言われたら、道具なしでもう一回
+    if (!r.ok && body.tools && r.status === 400 && /web.?search|tool/i.test(JSON.stringify(j))) { delete body.tools; noweb = true; ({ r, j } = await post()); }
     // 考える（thinking）が使えないと言われたら、考えないでもう一回（ページと同じ）
     if (!r.ok && body.thinking && r.status === 400 && /think/i.test(JSON.stringify(j))) { delete body.thinking; ({ r, j } = await post()); if (r.ok) nothink = true; }
     if (!r.ok) return { ok: false, status: r.status, msg: (j.error && j.error.message) || '' };
-    const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
-    const u = j.usage || {};
-    const cost = ((u.input_tokens || 0) * P_ANT.in + (u.cache_creation_input_tokens || 0) * P_ANT.cw + (u.cache_read_input_tokens || 0) * P_ANT.cr + (u.output_tokens || 0) * P_ANT.out) / 1e6;
-    return { ok: true, text, cost, nothink };
+    if (!tools) {
+      const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+      const u = j.usage || {};
+      const cost = ((u.input_tokens || 0) * P_ANT.in + (u.cache_creation_input_tokens || 0) * P_ANT.cw + (u.cache_read_input_tokens || 0) * P_ANT.cr + (u.output_tokens || 0) * P_ANT.out) / 1e6;
+      return { ok: true, text, cost, nothink };
+    }
+    // 調べものの時：途中で止まった（pause_turn）ら、そこまでの返事をそのまま渡して続きを頼む（4回まで）
+    const base = body.messages.slice();
+    let content = [], ui = 0, cw = 0, cr = 0, uo = 0, ns = 0, note = noweb ? '（検索は使えなかった）' : '';
+    for (let k = 0; ; k++) {
+      content = content.concat(j.content || []);
+      const u = j.usage || {};
+      ui += u.input_tokens || 0; cw += u.cache_creation_input_tokens || 0; cr += u.cache_read_input_tokens || 0; uo += u.output_tokens || 0;
+      ns += (u.server_tool_use && u.server_tool_use.web_search_requests) || 0;
+      if (j.container && j.container.id) body.container = j.container.id;
+      if (j.stop_reason !== 'pause_turn') break;
+      if (k >= 4) { note += '（調べものが長すぎて途中まで）'; break; }
+      body.messages = base.concat([{ role: 'assistant', content }]);
+      ({ r, j } = await post());
+      if (!r.ok) { note += '（続きが届かなかった）'; break; }
+    }
+    const { text, src } = pick(content);
+    const cost = (ui * P_ANT.in + cw * P_ANT.cw + cr * P_ANT.cr + uo * P_ANT.out) / 1e6 + ns * SEARCH_USD;
+    return { ok: true, text, cost, nothink, web: !noweb, src, ns, note, u: { in: ui + cw + cr, cr, out: uo } };
   }
 
   async orCall(job, id, { system, messages, maxTokens }, signal) {
@@ -271,6 +308,23 @@ async function fakeCall(job, id, { to }, signal) {
     t = list[i].split('{相手}').join(job.people[o[Math.floor(Math.random() * o.length)]].name);
   }
   return { ok: true, text: t.split('{ユーザー名}').join(job.user || 'わたし'), cost };
+}
+
+// ===== 調べものの返事から、文字と出典を取り出す（くろくんのへやの pick() と同じ） =====
+// 出典つきの文は細かく分かれて届くので、続きの文はそのままつなぐ。出典の印がひとつもない時は、調べたページを5つまで
+function pick(content) {
+  let text = '', prev = ''; const src = [], seen = {};
+  for (const b of content) {
+    if (b.type === 'text') {
+      if (text && prev !== 'text') text += '\n\n';
+      text += b.text;
+      for (const c of b.citations || []) if (c.url && /^https?:\/\//.test(c.url) && !seen[c.url]) { seen[c.url] = 1; src.push({ url: c.url, title: c.title || '' }); }
+    }
+    prev = b.type;
+  }
+  if (!src.length) for (const b of content) if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const x of b.content)
+    if (x.url && /^https?:\/\//.test(x.url) && !seen[x.url] && src.length < 5) { seen[x.url] = 1; src.push({ url: x.url, title: x.title || '', label: '調べたページ：' }); }
+  return { text: text.trim(), src };
 }
 
 // ===== 会話の渡し方・名前の読み取り（ページと同じ） =====
