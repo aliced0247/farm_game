@@ -1,0 +1,23 @@
+{
+ "name": "ちいさな村",
+ "short_name": "ちいさな村",
+ "lang": "ja",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "landscape",
+ "background_color": "#fbe3e1",
+ "theme_color": "#fbe3e1",
+ "icons": [
+  {
+   "src": "assets/shirushi/shirushi_180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/shirushi/shirushi_512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

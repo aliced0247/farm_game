@@ -1,0 +1,1 @@
+import{annai,annaiIru,kagiIru,kagiKami,kagiMita}from"./sotokami.js";import{junbi}from"./kaiwa.js";import{tomeru}from"./joutai.js";if(annaiIru())await annai();const mura=import("./aruku.js");if(kagiIru()){tomeru("menu");if(await kagiKami())await junbi();kagiMita();tomeru("menu",false)}await mura;
