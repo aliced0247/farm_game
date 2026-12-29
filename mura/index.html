@@ -9,10 +9,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/aruku.css?h=73b747ca7f44">
-<link rel="stylesheet" href="css/ui.css?h=d97dec931329">
+<link rel="stylesheet" href="css/aruku.css?h=73a558b393c8">
+<link rel="stylesheet" href="css/ui.css?h=6ad1961549a8">
 <link rel="stylesheet" href="css/soto.css?h=8920d9d84932">
-<link rel="stylesheet" href="css/hanashi.css?h=7f357df2706e">
+<link rel="stylesheet" href="css/hanashi.css?h=12fa59875023">
 <link rel="stylesheet" href="css/tamesu.css?h=8176805af13b">
 </head>
 <body>
@@ -22,7 +22,7 @@
 <div id="ui" hidden>
   <div id="bou"><i></i></div>
   <p id="oshie1" class="oshie">ゆびをおいて、いきたいほうへ</p>
-  <p id="oshie2" class="oshie">なぞると、まわりが見える</p>
+  <p id="oshie2" class="oshie">右の ほうを なぞると、まわりが 見えるよ</p>
   <button id="tokei" aria-label="1時間すすめる"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path id="ji" d="M20 20V11"/><path id="fun" d="M20 20V7"/></svg><b></b><small></small></button>
 </div>
 <div id="hajimari"><div class="dai">ちいさな村の<br>スローライフ</div><div class="susumi"><i></i></div></div>
@@ -31,7 +31,7 @@
 <script>
 // index.html に書きこむ、はじめの一歩。しまっておく係（sw.js）の版を、このページの版にそろえてから、村を読み始める。そろわない時は、しまった物を使わずに始める。
 (async () => {
-  const BAN = "b9be8b8cd45f", s = navigator.serviceWorker, matsu = (p, b) => Promise.race([p, new Promise((ok) => setTimeout(ok, b))]);
+  const BAN = "1ac34cd9d872", s = navigator.serviceWorker, matsu = (p, b) => Promise.race([p, new Promise((ok) => setTimeout(ok, b))]);
   const ban = () => matsu(new Promise((ok) => { if (!s.controller) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); s.controller.postMessage("ban", [c.port2]); }), 1500);
   if (s) try {
     const kawaru = () => new Promise((ok) => s.addEventListener("controllerchange", ok, { once: true })); let k = kawaru(); const r = await matsu(s.register("sw.js"), 6000);
