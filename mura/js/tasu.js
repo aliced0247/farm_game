@@ -1,0 +1,1 @@
+const L=[];export const hajimeru=(M,C)=>{for(const t of L)t.hajimeru?.(M,C)};export const asa=()=>L.flatMap(t=>t.asa?.()||[]);export const mimi=k=>L.flatMap(t=>t.mimi||[]).map(([ji,f])=>[ji,()=>f(k)]);export const jotai=()=>Object.assign({},...L.map(t=>t.jotai?.()||{}));
