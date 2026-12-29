@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/aruku.css?h=73b747ca7f44">
-<link rel="stylesheet" href="css/ui.css?h=c75a67f4c132">
+<link rel="stylesheet" href="css/ui.css?h=ab2a748dea22">
 <link rel="stylesheet" href="css/soto.css?h=8920d9d84932">
 <link rel="stylesheet" href="css/hanashi.css?h=7f357df2706e">
 <link rel="stylesheet" href="css/tamesu.css?h=8176805af13b">
@@ -31,7 +31,7 @@
 <script>
 // index.html に書きこむ、はじめの一歩。しまっておく係（sw.js）の版を、このページの版にそろえてから、村を読み始める。そろわない時は、しまった物を使わずに始める。
 (async () => {
-  const BAN = "b37cf6aed5ec", s = navigator.serviceWorker, matsu = (p, b) => Promise.race([p, new Promise((ok) => setTimeout(ok, b))]);
+  const BAN = "7c78b4c73049", s = navigator.serviceWorker, matsu = (p, b) => Promise.race([p, new Promise((ok) => setTimeout(ok, b))]);
   const ban = () => matsu(new Promise((ok) => { if (!s.controller) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); s.controller.postMessage("ban", [c.port2]); }), 1500);
   if (s) try {
     const kawaru = () => new Promise((ok) => s.addEventListener("controllerchange", ok, { once: true })); let k = kawaru(); const r = await matsu(s.register("sw.js"), 6000);
