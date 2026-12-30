@@ -1,0 +1,1 @@
+export const HE=2,HN=2.25,HS=1.5,HW=2;export function zure(x,z){if(Math.abs(x)>150)return[0,0];const y=-z,e=x>.5&&y<7,w=x<-9.85&&y<8.2,n=y>(e?3.2:x<-10?5.95:x<-8.9?5.35:4.8),s=y<(x>3.4?-2.8:e?-1.7:x<-2.8?-1:-.9);return[HE*e-HW*w,HS*s-HN*n]}export const U=(x,z)=>{const[a,b]=zure(x,z);return[x+a,z+b]};
