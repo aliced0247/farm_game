@@ -1,1 +1,1 @@
-import{KUMI_NO,moto}from"./kazu.js";export const kumiMatsu=(M,L)=>Promise.all([...new Set([].concat(L).map(n=>KUMI_NO[moto(n)]).filter(Boolean))].map(k=>M.kumiYomu(k)));
+import{KAGU,KUMI_NO,moto}from"./kazu.js";export const kumiMatsu=(M,L)=>{const K={};for(const n of new Set([].concat(L).map(moto)))(K[KUMI_NO[n]||KAGU[n]&&"kagu"]||=[]).push(n);delete K.undefined;return Promise.all(Object.entries(K).map(([k,N])=>M.kumiYomu(k,N)))};export const kumiKata=(M,L)=>Promise.all([...new Set([].concat(L).map(n=>KUMI_NO[moto(n)]).filter(Boolean))].map(k=>M.kumiYomu(k)));
