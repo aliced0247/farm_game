@@ -32,7 +32,7 @@
 <script>
 // index.html に書きこむ、はじめの一歩。しまっておく係（sw.js）の版を、このページの版にそろえてから、村を読み始める。そろわない時は、しまった物を使わずに始める。
 (async () => {
-  const BAN = "e55f07fc74f8", s = navigator.serviceWorker, matsu = (p, b) => Promise.race([p, new Promise((ok) => setTimeout(ok, b))]);
+  const BAN = "a66aab3df7a3", s = navigator.serviceWorker, matsu = (p, b) => Promise.race([p, new Promise((ok) => setTimeout(ok, b))]);
   const ban = () => matsu(new Promise((ok) => { if (!s.controller) return ok(null); const c = new MessageChannel(); c.port1.onmessage = (e) => ok(e.data); s.controller.postMessage("ban", [c.port2]); }), 1500);
   if (s) try {
     const kawaru = () => new Promise((ok) => s.addEventListener("controllerchange", ok, { once: true })); let k = kawaru(); const r = await matsu(s.register("sw.js"), 6000);
